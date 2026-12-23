@@ -1,8 +1,8 @@
-# OnePlus 13 EXP1
+# OnePlus 13 performance patches for EXP1 and EXP2
 
-Experimental Android 17 ACK 6.18 build based on palazik test-97.
-Use the build instructions in the project README. The EXP1 flags must stay set
-through packaging. The scheduler changes affect task layout, so rebuild all
+EXP2 reuses the EXP1 patch series with Android 17 ACK 6.18.70. The build
+entry point sets OP13_EXP1=1 to select these shared patches and configuration.
+Follow the [build instructions](../../README.md) for the desired release. The scheduler changes affect task layout, so rebuild all
 drivers and both optional modules against the same kernel.
 
 ## Changes and provenance
@@ -21,7 +21,8 @@ drivers and both optional modules against the same kernel.
   that list. The driver also guards queries arriving before the first open.
 - [JlANBA r5](https://github.com/JlANBA/op13_kernel_6.18/tree/86bd7784defade87b775034b8e83cc87ce603d32/perf/patches)
   provides the Rust Binder EAGAIN warning change. Haptics retains debug-level
-  output. Invalid smcinvoke responses retain rate-limited error reporting.
+  output. EXP1 rate-limits the smcinvoke "invalid scenario" message.
+  EXP2 logs it at debug level, following palazik dev.
 - [BORE 6.6.1](https://github.com/CachyOS/kernel-patches/blob/54512f714f1a14813933fa7d3974fa47d09783ca/6.18/sched/0001-bore.patch)
   by Masahito Suzuki, packaged by Piotr Gorski, is adapted to ACK entity lag,
   preemption, exported base slice, and Android futex hooks. Sampling child lists

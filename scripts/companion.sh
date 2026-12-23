@@ -4,7 +4,7 @@
 module=${1:?expected a module name}
 case "$module" in cvchg|uvctl) ;; *) echo "Unknown module: $module" >&2; exit 1 ;; esac
 release=$(<"$O/include/config/kernel.release")
-[[ $release =~ ^6\.18\.[0-9]+-bushi\.love(-exp1)?$ ]] || { echo "Unexpected kernel: $release" >&2; exit 1; }
+[[ $release =~ ^6\.18\.[0-9]+-bushi\.love(-exp2)?$ ]] || { echo "Unexpected kernel: $release" >&2; exit 1; }
 charger=$ROOT/out/boot/stage/rd/lib/modules/oplus_chg_v2.ko
 test -s "$charger" && test -s "$O/Module.symvers" || { echo 'Build boot-full.img first' >&2; exit 1; }
 for config in KPROBES KALLSYMS MODULES MODVERSIONS; do

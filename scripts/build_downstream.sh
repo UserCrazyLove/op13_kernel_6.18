@@ -2,12 +2,12 @@
 # One fresh source/output tree per profile. Used by both local and Actions builds.
 set -eo pipefail
 cd "$(dirname "$0")/.."
-profile=${1:-exp1}
+profile=${1:-exp2}
 companions=${2:-true}
 case "$profile" in
     baseline) export OP13_EXP1=0 OP13_MEMCOMP=0 ;;
-    exp1)     export OP13_EXP1=1 OP13_MEMCOMP=1 ;;
-    *) echo "Expected baseline or exp1" >&2; exit 2 ;;
+    exp2)     export OP13_EXP1=1 OP13_MEMCOMP=1 ;;
+    *) echo "Expected baseline or exp2" >&2; exit 2 ;;
 esac
 case "$companions" in true|false) ;; *) echo "Expected true or false" >&2; exit 2 ;; esac
 export OP13_PERF=1 OP13_LOGGER=0 OP13_REFRESH_PINS=0

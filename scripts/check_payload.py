@@ -55,13 +55,19 @@ def check_ramdisk(image, exp1):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=["baseline", "exp1"])
-    exp1 = parser.parse_args().profile == "exp1"
+    parser.add_argument("profile", choices=["baseline", "exp2"])
+    exp1 = parser.parse_args().profile == "exp2"
     release = (ROOT / "out/gki/include/config/kernel.release").read_text().strip()
-    require(release.endswith("-bushi.love-exp1" if exp1 else "-bushi.love"), "wrong build tree")
+    require(release.endswith("-bushi.love-exp2" if exp1 else "-bushi.love"), "wrong build tree")
     with zipfile.ZipFile(BOOT / "AnyKernel3-op13.zip") as z:
         require(z.testzip() is None, "bad zip")
         require(f"Linux {release} " in z.read("anykernel.sh").decode(), "wrong AK3 label")
+        if exp1:
+            installer = "tools/install-hmbird-guard.sh"
+            for arc in ("bushi-hmbird-guard.sh", installer):
+                require(z.read(arc) == (ROOT / "tools" / Path(arc).name).read_bytes(), arc)
+            require(z.read("anykernel.sh").strip().endswith(b'. "$AKHOME/tools/install-hmbird-guard.sh"'),
+                    "missing guard installer call")
         image = z.read("Image")
     with (BOOT / "boot-full.img").open("rb") as f:
         magic, n = struct.unpack("<8sI", f.read(12))
@@ -71,6 +77,8 @@ def main():
         require(token.encode() in image, "missing " + token)
     start = image.index(b"IKCFG_ST") + 8
     config = set(zlib.decompress(image[start:], 31).decode().splitlines())
+    require(any(s.startswith('CONFIG_CMDLINE="') and 'fw_devlink=on' in s.rstrip('"').split()
+                for s in config), "missing fw_devlink=on")
     for name in "KSU NOMOUNT RUST_OVERFLOW_CHECKS SCHED_CLASS_EXT BPF_JIT INITRAMFS_COMPRESSION_ZSTD".split():
         require(f"CONFIG_{name}=y" in config, name + " not built in")
     if exp1:

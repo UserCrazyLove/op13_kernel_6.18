@@ -5,13 +5,14 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: 内核版本（exp1 实验版，baseline 基准版）
+        description: 内核版本（exp2 为 6.18.70，exp1 和 baseline 为 6.18.68）
         type: choice
         options:
+          - exp2
           - exp1
           - baseline
         required: true
-        default: exp1
+        default: exp2
       companions:
         description: 同时构建独立的 cvchg 和 uvctl 模块
         type: boolean
@@ -37,6 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The two 6.18.68 releases share a source commit and differ by profile.
+          ref: ${{ inputs.profile == 'exp2' && github.sha || 'eba608655e84b32b7101e1d6e58bbc143923b827' }}
           persist-credentials: false
 
       - name: Check scripts and locked sources
@@ -125,6 +128,25 @@ jobs:
       - name: Build kernel, drivers and AK3, then verify packages
         run: bash scripts/build_downstream.sh "$PROFILE" "$COMPANIONS"
 
+      - name: Check version and record checksums
+        run: |
+          cd "out/packages/$PROFILE"
+          case "$PROFILE" in
+            exp2) expected=6.18.70-bushi.love-exp2 ;;
+            exp1) expected=6.18.68-bushi.love-exp1 ;;
+            baseline) expected=6.18.68-bushi.love ;;
+            *) exit 2 ;;
+          esac
+          grep -Fx "kernel=$expected" build.txt
+          sha256sum -c SHA256SUMS
+          {
+            echo '### OnePlus 13 · bushi.love'
+            echo '解压 Actions 下载包，刷入其中的 AnyKernel3 ZIP。optional 目录下的模块可单独安装。'
+            echo '~~~'
+            cat build.txt SHA256SUMS
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload verified packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -133,17 +155,6 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
-
-      - name: Record build and checksums
-        run: |
-          cd "out/packages/$PROFILE"
-          {
-            echo '### OnePlus 13 · bushi.love'
-            echo '解压 Actions 下载包，刷入其中的 AnyKernel3 ZIP。optional 目录下的模块可单独安装。'
-            echo '~~~'
-            cat build.txt SHA256SUMS
-            echo '~~~'
-          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save compiler cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

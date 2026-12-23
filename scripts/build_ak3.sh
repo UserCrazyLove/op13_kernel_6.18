@@ -104,6 +104,15 @@ flash_boot;
 ## end boot install
 EOF
 
+# Only EXP2 includes the PJZ110 workaround. The installer runs after flash_boot.
+if [[ $REL == *-bushi.love-exp2 ]]; then
+    guard=bushi-hmbird-guard.sh
+    grep -Fq " = $REL ]" "$ROOT/tools/$guard" || { echo "Guard release mismatch"; exit 1; }
+    cp "$ROOT/tools/$guard" "$Z/$guard"
+    cp "$ROOT/tools/install-hmbird-guard.sh" "$Z/tools/"
+    echo '. "$AKHOME/tools/install-hmbird-guard.sh"' >> "$Z/anykernel.sh"
+fi
+
 rm -f "$OUT"
 (cd "$Z" && zip -r9 -q -X "$OUT" .)
 echo "build_ak3: $(basename "$OUT") $(stat -c %s "$OUT") bytes, Linux $REL, AnyKernel3 $(git -C "$AK" rev-parse --short HEAD 2>/dev/null || echo ?), arm64 tools $(git -C "$AK64" rev-parse --short HEAD 2>/dev/null || echo ?) (Magisk ${v64:-?})"

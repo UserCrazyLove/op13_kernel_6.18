@@ -18,7 +18,7 @@ rm -rf "$ROOT/out/gki-staging"
 # the build/ and source/ links lead back into the tree (the artifact upload would follow them)
 rm -f "$ROOT"/out/gki-staging/lib/modules/*/build "$ROOT"/out/gki-staging/lib/modules/*/source
 suffix='bushi\.love'
-[ "${OP13_EXP1:-0}" != 1 ] || suffix+=-exp1
+[ "${OP13_EXP1:-0}" != 1 ] || suffix+=-exp2
 grep -qE "^6\\.18\\.[0-9]+-${suffix}$" "$O/include/config/kernel.release" \
 	|| { echo "build_gki: kernel release is $(cat "$O/include/config/kernel.release")"; exit 1; }
 echo "build_gki: built in $(( $(date +%s) - start )) s: $(cat "$O/include/config/kernel.release"), \

@@ -2,9 +2,9 @@
 # Recheck the actual flashable zip before collecting any files for download.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-profile=${1:?expected baseline or exp1}
+profile=${1:?expected baseline or exp2}
 companions=${2:?expected true or false}
-case "$profile" in baseline|exp1) ;; *) exit 2 ;; esac
+case "$profile" in baseline|exp2) ;; *) exit 2 ;; esac
 case "$companions" in true|false) ;; *) exit 2 ;; esac
 cmp configs/sources.lock src/pins.lock
 test -f out/vendor-log/failed.txt && [ ! -s out/vendor-log/failed.txt ] || {
@@ -16,7 +16,7 @@ python3 -I scripts/check_payload.py "$profile"
 boot=out/boot
 ak3=$boot/AnyKernel3-op13.zip
 release=$(<out/gki/include/config/kernel.release)
-[[ $release =~ ^6\.18\.[0-9]+-bushi\.love(-exp1)?$ ]] || exit 1
+[[ $release =~ ^6\.18\.[0-9]+-bushi\.love(-exp2)?$ ]] || exit 1
 # AVB resolves the partition name 'boot' relative to the image directory.
 # Isolate boot-full.img from the sibling boot.img when checking the hash.
 tmp=$(mktemp -d out/verify.XXXXXXXX)

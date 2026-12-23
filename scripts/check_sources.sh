@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 for file in scripts/*.sh tools/*.sh; do bash -n "$file"; done
 sh -n tools/bushi-hmbird-guard.sh
+sh -n tools/install-hmbird-guard.sh
 python3 -I - <<'PY'
 from pathlib import Path
 import re
