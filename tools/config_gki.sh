@@ -9,7 +9,11 @@ $M gki_defconfig > "$O/../gki-config.log" 2>&1
 # STM_PROTO_BASIC left out: it needs STM, which is a vendor module here)
 # the kernel's name: 6.18.<n>$KNAME (no "-4k", no git hash: scripts/env.sh passes LOCALVERSION= so
 # setlocalversion appends nothing)
-KNAME=-palaziks.ShiftPorts
+KNAME=-bushi.love
+if [ "${OP13_EXP1:-0}" = 1 ]; then
+	[ "${OP13_MEMCOMP:-0}" = 1 ] || { echo "exp1 requires OP13_MEMCOMP=1"; exit 1; }
+	KNAME+=-exp1
+fi
 GKI_MODS="MTD MTD_BLKDEVS MTD_BLOCK MTD_OOPS MTD_BLOCK2MTD MTD_OF_PARTS QCOM_PMIC_GLINK
 	  UCSI_PMIC_GLINK USB_EHSET_TEST_FIXTURE IR_SPI IIO_BUFFER_CB
 	  TLS PTP_1588_CLOCK_KVM DRM_LONTIUM_LT9611UXC COMMON_CLK_SCMI"
@@ -66,6 +70,14 @@ if [ "${OP13_MEMCOMP:-0}" = 1 ]; then
 	PCONF=$O/../perf-gki.memcomp.conf
 	{ grep -vE '^[[:space:]]*-[-a-z]+[[:space:]]+ZRAM_' "$ROOT/perf/gki.conf"; cat "$ROOT/perf/memcomp/gki.conf"; } > "$PCONF"
 fi
+if [ "${OP13_EXP1:-0}" = 1 ]; then
+	# Replace the upstream C Binder and LZ4 selections before checking every switch.
+	{
+		grep -vE '^-d ANDROID_BINDER_IPC_RUST$|^--set-str MEMCOMP_DEFAULT_COMPRESSOR ' "$PCONF"
+		cat "$ROOT/perf/exp1/gki.conf"
+	} > "$O/../perf-gki.exp1.conf"
+	PCONF=$O/../perf-gki.exp1.conf
+fi
 PERF_SW=
 [ "$PERF" = 1 ] && PERF_SW=$(grep -vE '^[[:space:]]*(#|$)' "$PCONF" | tr '\n' ' ')
 [ -n "$PERF_SW" ] && $C/scripts/config --file "$O/.config" $PERF_SW
@@ -99,4 +111,4 @@ for c in HWMON CORESIGHT; do
 	grep -q "^# CONFIG_$c is not set" "$O/.config" || { echo "config_gki: CONFIG_$c still on"; exit 1; }
 done
 grep -q '^CONFIG_PID_IN_CONTEXTIDR=y' "$O/.config" || { echo "config_gki: CONFIG_PID_IN_CONTEXTIDR did not take"; exit 1; }
-echo "config_gki: ok ($(grep '^CONFIG_MODULE_SIG_HASH' "$O/.config")$([ "$PERF" = 1 ] && echo ", perf/gki.conf: $(grep -cvE '^[[:space:]]*(#|$)' "$ROOT/perf/gki.conf") switches")$([ "${OP13_MEMCOMP:-0}" = 1 ] && echo ", memcomp"))"
+echo "config_gki: ok ($(grep '^CONFIG_MODULE_SIG_HASH' "$O/.config")$([ "$PERF" = 1 ] && echo ", perf/gki.conf: $(grep -cvE '^[[:space:]]*(#|$)' "$PCONF") switches")$([ "${OP13_MEMCOMP:-0}" = 1 ] && echo ", memcomp"))"

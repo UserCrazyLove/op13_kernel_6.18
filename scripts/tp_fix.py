@@ -47,6 +47,13 @@ def load(ref):
 def main(argv):
     ns = load(argv[1])
     root = argv[2].rstrip("/")
+    if os.environ.get("OP13_EXP1") == "1":
+        # Keep diagnostics for malformed replies without flooding the log.
+        ns["EDITS"] = [*ns["EDITS"], (
+            "securemsm-kernel/smcinvoke/compat/smcinvoke.c",
+            'pr_err("%s: invalid scenario\\n", __func__);',
+            'pr_err_ratelimited("%s: invalid scenario\\n", __func__);',
+        )]
     wrote = swept = applied = skipped = missing = 0
     for rel, text in ns["GENERATED"]:
         if rel in SKIP_GENERATED or rel.split("/")[0] in SKIP_REPOS:

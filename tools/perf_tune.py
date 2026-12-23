@@ -562,7 +562,7 @@ def bbml2():
          "\t\t{}\n\t};\n\n\t/* Does our cpu guarantee to never raise TLB conflict aborts? */\n")
 
 
-# ---- memcomp (walunt236's opt/memcomp; OP13_MEMCOMP=1, the workflow's memcomp input) ----
+# ---- memcomp (walunt236's opt/memcomp; OP13_MEMCOMP=1, selected by EXP1) ----
 # Reclaimed anonymous and shmem pages compressed into zsmalloc and mapped back through a swap entry
 # type of their own, with no block device: in place of zram (perf/memcomp/gki.conf turns zram off,
 # env.sh's mods_drop leaves out OnePlus' zram modules). nakixii's series ported to 6.18 with Android's
@@ -649,6 +649,8 @@ def main(argv):
     bootloader_args()
     hot_text()
     binder_debug()
+    if os.environ.get("OP13_EXP1") == "1":
+        patches("exp1")
     print(f"perf_tune: {len(changed)} changes" + (f" ({', '.join(sorted(set(changed)))})" if changed else ""))
     return 0
 

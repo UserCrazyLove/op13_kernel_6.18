@@ -5,6 +5,11 @@
 /out/
 /toolchain/
 /dist/
+/.ccache/
+*.ko
+*.pem
+*.key
+*.zip
 *.img
 __pycache__/
 /vendor/

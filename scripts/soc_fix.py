@@ -137,6 +137,15 @@ EDITS = [
      "profile->key_types_supported = BLK_CRYPTO_KEY_TYPE_RAW;"),
 ]
 
+if os.environ.get("OP13_EXP1") == "1":
+    haptics = "drivers/input/misc/qcom-hv-haptics.c"
+    EDITS.extend([
+        (haptics, "#ifdef OPLUS_FEATURE_CHG_BASIC\n#undef dev_dbg\n#define dev_dbg dev_err\n#endif\n",
+         "/* Keep haptics debug messages at their original log level. */\n"),
+        (haptics, 'dev_err(chip->dev, "aac fill time %d\\n", fill);',
+         'dev_dbg(chip->dev, "aac fill time %d\\n", fill);'),
+    ])
+
 # files the generic 6.18 API rules (scripts/vendor_fix618.py) are run on: SoC modules the stock
 # lists load that only those changes keep from building (const bin_attribute, devm_gpio_request)
 VENDOR_FIX = ["drivers/soc/qcom/qfprom-sys.c", "drivers/spi/q2spi-msm-geni.c"]

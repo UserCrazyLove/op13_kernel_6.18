@@ -1047,6 +1047,15 @@ def sweep(top):
     return n
 
 
+if os.environ.get("OP13_EXP1") == "1":
+    # A Hans freeze query can arrive before Rust Binder publishes its empty list.
+    EDITS.append((
+        "hans/hans_help.c", "\tmutex_lock(binder_procs_lock);",
+        "\tif (!READ_ONCE(binder_procs_lock) || !READ_ONCE(binder_procs))\n"
+        "\t\treturn;\n\tmutex_lock(binder_procs_lock);",
+    ))
+
+
 def main(argv):
     n = sweep(argv[1])
     for dp, _dn, fns in os.walk(argv[1]):

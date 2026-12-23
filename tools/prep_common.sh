@@ -8,14 +8,14 @@ C=$ROOT/src/common
 REF=$ROOT/ref_8550/kernel-6.18
 # The bring-up logger -- the RAM log in the stock kernel's ramoops place (op13_ramoops=, its pinned
 # start), the failed-BPF-load report, the boot deadline's task dump and the held restarts
-# (op13_hold_reboot) -- only with OP13_LOGGER=1 (the workflow's "logger" input): it kept a failed
+# (op13_hold_reboot) -- only with OP13_LOGGER=1: it kept a failed
 # boot's log for the next one, and with test-75 booting it is not built in by default. Without it
 # restarts and panics restart the phone as on the stock kernel (scripts/build_bootimg.sh).
 LOGGER=${OP13_LOGGER:-0}
 echo "logger: $([ "$LOGGER" = 1 ] && echo "built in (OP13_LOGGER=1)" || echo "off")"
 # The performance tuning (tools/perf_tune.py, perf/; from walunt236/op13_kernel_6.18): ADIOS, BBRv3,
 # the Oryon code generation, -O3 on the hot paths, AutoFDO, LZ4 with NEON, f2fs and
-# scheduler tunables -- with OP13_PERF=1, the default (the workflow's "perf" input)
+# scheduler tunables -- with OP13_PERF=1, the default
 PERF=${OP13_PERF:-1}
 echo "performance tuning: $([ "$PERF" = 1 ] && echo "on (OP13_PERF=1)" || echo "off")"
 
@@ -1102,6 +1102,10 @@ fi
 # in tools/config_gki.sh. The link keeps NoMount's own git tree, which its Makefile reads its version from
 NM_SRC=$ROOT/src/nomount/kernel/src
 [ -f "$NM_SRC/Kconfig" ] || { echo "NoMount: $NM_SRC missing (scripts/fetch.sh)"; exit 1; }
+grep -Eq '^#define[[:space:]]+NOMOUNT_BASE_VERSION[[:space:]]+"23"$' "$NM_SRC/nomount.h" || {
+	echo "NoMount: expected protocol 23 for Hybrid-Mount v6.2.6. Run scripts/fetch.sh." >&2
+	exit 1
+}
 ln -sfn ../../nomount/kernel/src "$C/fs/nomount"
 [ -f "$C/fs/nomount/Kconfig" ] || { echo "NoMount: fs/nomount link broken"; exit 1; }
 grep -q 'nomount/' "$C/fs/Makefile" || printf '\nobj-$(CONFIG_NOMOUNT) += nomount/\n' >> "$C/fs/Makefile"

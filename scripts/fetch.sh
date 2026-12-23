@@ -4,8 +4,9 @@ set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
-# Every input follows its latest commit, resolved when the build starts (resolve below; the commits a
-# build used are in src/pins.lock, which the workflow keeps with the logs). Ported from
+# Downstream builds replay configs/sources.lock. OP13_REFRESH_PINS=1 resolves
+# upstream branches and tags into src/pins.lock for review in a clean checkout.
+# The resolver is ported from
 # walunt236/op13_kernel_6.18 (opt/pins.py, opt/pins.conf). How each one follows:
 #   commit:<id>          that commit, pinned: the kernel itself (every upstream merge brings hundreds
 #                        of changes; it moves only when its pin does)
@@ -44,6 +45,7 @@ INPUTS=(
 	"src/touch-drivers|https://git.codelinaro.org/clo/la/platform/vendor/opensource/touch-drivers.git|tag:LA.VENDOR.15.4.0.r1-*-pakala.QSSI*|https://github.com/Crisp-los/android_kernel_xiaomi_sm8750-modules.git"
 )
 TOUCH_FALLBACK=f76c4b66c30efea9b43a604143bbbec6b75089c4
+PINS=$ROOT/configs/sources.lock
 LOCK=$ROOT/src/pins.lock
 mkdir -p src && : > "$LOCK"
 
@@ -93,14 +95,15 @@ PY2
 fetch() {
 	local path=$1 url=$2 rev=$3 mirror=$4
 	# (src/soc: the reference's integration is committed on top of it)
-	if git -C "$path" merge-base --is-ancestor "$rev" HEAD 2> /dev/null; then
+	if [ -d "$path/.git" ] && { [ "$(git -C "$path" rev-parse HEAD 2>/dev/null)" = "$rev" ] ||
+		{ [ "$path" = src/soc ] && [ "$(git -C "$path" rev-parse HEAD^ 2>/dev/null)" = "$rev" ]; }; }; then
 		echo "$path: present ($(git -C "$path" rev-parse --short HEAD))"
 		return
 	fi
-	rm -rf "$path"
+	[ ! -e "$path" ] || { echo "fetch: unexpected revision in $path, use a clean checkout"; exit 1; }
 	mkdir -p "$path"
 	git -C "$path" init -q
-	git -C "$path" remote add origin "$url" 2> /dev/null || true
+	git -C "$path" remote add origin "$url"
 	if [ -z "$mirror" ]; then
 		git -C "$path" fetch -q --depth 1 --no-tags origin "$rev"
 	elif ! timeout 90 git -C "$path" fetch -q --depth 1 --no-tags origin "$rev"; then
@@ -112,16 +115,23 @@ fetch() {
 	echo "$path: $(git -C "$path" rev-parse --short HEAD)"
 }
 
-# pin <path> <url> <how> [mirror]: resolve, record in src/pins.lock, print the commit; stops when nothing
-# answers (touch-drivers: its last known release commit then)
+# Match both the path and the source selector, so an upstream selector change
+# requires an explicit lock update. Never fall back to a moving branch in CI.
 pin() {
 	local sha
-	sha=$(resolve "$2" "$3" "$4")
-	if [ -z "$sha" ] && [ "$1" = src/touch-drivers ]; then
-		sha=$TOUCH_FALLBACK
-		echo "fetch: $1: no tag resolved, its last known release ($sha)" >&2
+	if [ "${OP13_REFRESH_PINS:-0}" = 1 ]; then
+		sha=$(resolve "$2" "$3" "$4")
+		if [ -z "$sha" ] && [ "$1" = src/touch-drivers ]; then
+			sha=$TOUCH_FALLBACK
+		fi
+	else
+		sha=$(awk -F '\t' -v path="$1" -v how="$3" '$1==path && $2==how {print $3}' "$PINS")
+		case $3 in
+			commit:*|ref8550:*) [ "$sha" = "$(resolve "$2" "$3" "$4")" ] || {
+				echo "fetch: $1 conflicts with $3" >&2; exit 1; } ;;
+		esac
 	fi
-	[ -n "$sha" ] || { echo "fetch: $1: $3 did not resolve ($2)" >&2; exit 1; }
+	[[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "fetch: missing or invalid revision for $1 ($3)" >&2; exit 1; }
 	printf '%s\t%s\t%s\n' "$1" "$3" "$sha" >> "$LOCK"
 	echo "$sha"
 }
@@ -144,10 +154,10 @@ fetch_sparse() {
 		echo "$path: present ($(git -C "$path" rev-parse --short HEAD))"
 		return
 	fi
-	rm -rf "$path"
+	[ ! -e "$path" ] || { echo "fetch: unexpected revision in $path, use a clean checkout"; exit 1; }
 	mkdir -p "$path"
 	git -C "$path" init -q
-	git -C "$path" remote add origin "$url" 2> /dev/null || true
+	git -C "$path" remote add origin "$url"
 	git -C "$path" sparse-checkout set --no-cone $(for d in $MSM8750_DIRS; do echo "/$d"; done)
 	git -C "$path" fetch -q --depth 1 --no-tags --filter=blob:none origin "$rev"
 	git -C "$path" -c advice.detachedHead=false checkout -q FETCH_HEAD
@@ -158,8 +168,8 @@ MSM_REV=$(pin src/msm8750 "$MSM_URL" branch:oneplus/sm8750_b_16.0.0_oneplus_13)
 fetch_sparse src/msm8750 "$MSM_URL" "$MSM_REV" &
 msm_pid=$!
 
-# KernelSU: the official one (tiann/KernelSU), built into the kernel (tools/prep_common.sh), at main's
-# latest: the manager's CI builds follow main too. Its whole history and tags (blobless): its Kbuild
+# Official KernelSU (tiann/KernelSU), built in at the locked revision.
+# Fetch its whole history and tags (blobless): its Kbuild
 # makes the version code the manager checks from `git rev-list --count HEAD`, the name from
 # `git describe --tags`.
 KSU_URL=https://github.com/tiann/KernelSU.git
@@ -183,10 +193,10 @@ fetch_ksu &
 ksu_pid=$!
 
 # NoMount (maxsteeel/nomount): KernelSU modules' files redirected in the VFS instead of mounted, built
-# in (tools/prep_common.sh: fs/nomount), at master's latest (its fixes land there before a release
-# tag). Its whole history (blobless): its Makefile reports `git rev-list --count HEAD` as the version.
+# in (tools/prep_common.sh: fs/nomount). Hybrid-Mount v6.2.6 accepts NoMount protocols 20-23.
+# Pin v2.3.1-1 (protocol 23) and keep history for the Makefile's commit count.
 NOMOUNT_URL=https://github.com/maxsteeel/nomount.git
-NOMOUNT_REV=$(pin src/nomount "$NOMOUNT_URL" branch:master)
+NOMOUNT_REV=$(pin src/nomount "$NOMOUNT_URL" commit:6849f00a342b80338fb4398765f75f014dbcd557)
 fetch_nomount() {
 	local path=src/nomount
 	if [ "$(git -C "$path" rev-parse -q --verify HEAD 2> /dev/null)" = "$NOMOUNT_REV" ]; then
@@ -214,6 +224,8 @@ for item in "${INPUTS[@]}"; do
 done
 for p in "${pids[@]}" "$msm_pid" "$ksu_pid" "$nomount_pid"; do wait "$p"; done
 
+if [ "${OP13_REFRESH_PINS:-0}" != 1 ]; then cmp "$PINS" "$LOCK"; fi
+
 # the reference's 6.18 SoC integration (6.12 -> 6.18 fixes, plus kalama, which sun does not use)
 SOC=src/soc
 want=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["target_tree"])' ref_8550/provenance/soc-baseline.json)
@@ -222,6 +234,7 @@ if [ "$(git -C $SOC log -1 --format=%s)" != "Apply reference 6.18 SoC integratio
 	[ "$(git -C $SOC write-tree)" = "$want" ] || { echo "fetch: SoC tree differs from the reference"; exit 1; }
 	git -C $SOC -c user.name=op13-port -c user.email=op13-port@localhost commit -q -m "Apply reference 6.18 SoC integration"
 fi
+[ "$(git -C "$SOC" rev-parse 'HEAD^{tree}')" = "$want" ] || { echo "fetch: unexpected SoC tree"; exit 1; }
 echo "src/soc: reference integration $(git -C $SOC rev-parse --short HEAD) (tree $want)"
 
 # The SoC repo's include/ has links into OnePlus' tree by OnePlus' layout (vendor/oplus beside the

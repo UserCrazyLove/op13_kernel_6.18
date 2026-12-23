@@ -44,6 +44,10 @@ def select(soc, evaluated, kernel, stock, gki, drop_file):
     own = set()
     for dp, _dn, fns in os.walk(gki):
         own |= {canon(f) for f in fns if f.endswith(".ko")}
+    # With memcomp, the stock lists still request zram and zsmalloc. Neither
+    # may come from the old SoC tree (zram disabled, zsmalloc built into ACK).
+    if kcfg.get("CONFIG_MEMCOMP") == "y":
+        own.update(("zram", "zsmalloc"))
     dropped = set()
     if os.path.exists(drop_file):
         dropped = {line.strip() for line in open(drop_file) if line.strip()}
