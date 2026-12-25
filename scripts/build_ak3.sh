@@ -104,8 +104,8 @@ flash_boot;
 ## end boot install
 EOF
 
-# Only EXP2 includes the PJZ110 workaround. The installer runs after flash_boot.
-if [[ $REL == *-bushi.love-exp2 ]]; then
+# Only EXP3 includes the PJZ110 workaround. The installer runs after flash_boot.
+if [[ $REL == *-bushi.love-exp3 ]]; then
     guard=bushi-hmbird-guard.sh
     grep -Fq " = $REL ]" "$ROOT/tools/$guard" || { echo "Guard release mismatch"; exit 1; }
     cp "$ROOT/tools/$guard" "$Z/$guard"

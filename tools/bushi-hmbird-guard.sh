@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # ColorOS on OnePlus 13: skip the restart loop when both loader targets are absent.
-[ "$(uname -r)" = 6.18.70-bushi.love-exp2 ] || exit 0
+[ "$(uname -r)" = 6.18.70-bushi.love-exp3 ] || exit 0
 [ "$(getprop ro.product.model)" = PJZ110 ] || exit 0
 [ "$(getprop ro.kernel.version)" = 6.18 ] || exit 0
 [ -f /system_ext/etc/init/oplusHmbirdBpfManager.rc ] || exit 0

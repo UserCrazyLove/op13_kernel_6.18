@@ -5,16 +5,17 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: 内核版本（exp2 为 6.18.70，exp1 和 baseline 为 6.18.68）
+        description: 内核版本（exp3 和 exp2 为 6.18.70，exp1 和 baseline 为 6.18.68）
         type: choice
         options:
+          - exp3
           - exp2
           - exp1
           - baseline
         required: true
-        default: exp2
+        default: exp3
       companions:
-        description: 同时构建独立的 cvchg 和 uvctl 模块
+        description: 构建 cvchg 和 uvctl 独立包，EXP3 另附合并包
         type: boolean
         default: true
 
@@ -39,7 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The two 6.18.68 releases share a source commit and differ by profile.
-          ref: ${{ inputs.profile == 'exp2' && github.sha || 'eba608655e84b32b7101e1d6e58bbc143923b827' }}
+          ref: ${{ inputs.profile == 'exp3' && github.sha || inputs.profile == 'exp2' && '520f5358653ae35372eb1702bcfa9d8bf3ad0968' || 'eba608655e84b32b7101e1d6e58bbc143923b827' }}
           persist-credentials: false
 
       - name: Check scripts and locked sources
@@ -132,6 +133,7 @@ jobs:
         run: |
           cd "out/packages/$PROFILE"
           case "$PROFILE" in
+            exp3) expected=6.18.70-bushi.love-exp3 ;;
             exp2) expected=6.18.70-bushi.love-exp2 ;;
             exp1) expected=6.18.68-bushi.love-exp1 ;;
             baseline) expected=6.18.68-bushi.love ;;
@@ -141,7 +143,7 @@ jobs:
           sha256sum -c SHA256SUMS
           {
             echo '### OnePlus 13 · bushi.love'
-            echo '解压 Actions 下载包，刷入其中的 AnyKernel3 ZIP。optional 目录下的模块可单独安装。'
+            echo '解压 Actions 下载包，刷入其中的 AnyKernel3 ZIP。可选模块请选用 optional 下的独立包或 combined 下的合并包，勿重复安装。'
             echo '~~~'
             cat build.txt SHA256SUMS
             echo '~~~'

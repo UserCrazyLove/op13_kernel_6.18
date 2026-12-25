@@ -193,10 +193,10 @@ fetch_ksu &
 ksu_pid=$!
 
 # NoMount (maxsteeel/nomount): KernelSU modules' files redirected in the VFS instead of mounted, built
-# in (tools/prep_common.sh: fs/nomount). Hybrid-Mount v6.2.6 accepts NoMount protocols 20-23.
-# Pin v2.3.1-1 (protocol 23) and keep history for the Makefile's commit count.
+# in (tools/prep_common.sh: fs/nomount). Hybrid-Mount v6.3.0 supports protocol 24.
+# Pin cd1cc931 (protocol 24) and keep history for the Makefile's commit count.
 NOMOUNT_URL=https://github.com/maxsteeel/nomount.git
-NOMOUNT_REV=$(pin src/nomount "$NOMOUNT_URL" commit:6849f00a342b80338fb4398765f75f014dbcd557)
+NOMOUNT_REV=$(pin src/nomount "$NOMOUNT_URL" commit:cd1cc931bafe07aafa42a5836fcaef0175a9d05a)
 fetch_nomount() {
 	local path=src/nomount
 	if [ "$(git -C "$path" rev-parse -q --verify HEAD 2> /dev/null)" = "$NOMOUNT_REV" ]; then

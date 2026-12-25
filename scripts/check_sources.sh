@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 for file in scripts/*.sh tools/*.sh; do bash -n "$file"; done
 sh -n tools/bushi-hmbird-guard.sh
 sh -n tools/install-hmbird-guard.sh
+for file in tools/bushi_power/*.sh; do sh -n "$file"; done
 python3 -I - <<'PY'
 from pathlib import Path
 import re

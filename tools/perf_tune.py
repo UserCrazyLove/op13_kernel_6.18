@@ -651,6 +651,16 @@ def main(argv):
     binder_debug()
     if os.environ.get("OP13_EXP1") == "1":
         patches("exp1")
+        # Keep the kernel soft-float target and overflow checks. Tune only hot Rust objects.
+        for directory, objects in (("drivers/android/binder", ("rust_binder_main",)),
+                                   ("rust", ("kernel", "pin_init"))):
+            makefile = directory + "/Makefile"
+            t = read(makefile)
+            for obj in objects:
+                flags = f"RUSTFLAGS_{obj}.o += -Ctarget-cpu=oryon-1 -Copt-level=3"
+                if flags not in t:
+                    t += "\n" + flags + "\n"
+            write(makefile, t)
     print(f"perf_tune: {len(changed)} changes" + (f" ({', '.join(sorted(set(changed)))})" if changed else ""))
     return 0
 

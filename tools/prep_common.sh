@@ -1112,8 +1112,8 @@ fi
 # in tools/config_gki.sh. The link keeps NoMount's own git tree, which its Makefile reads its version from
 NM_SRC=$ROOT/src/nomount/kernel/src
 [ -f "$NM_SRC/Kconfig" ] || { echo "NoMount: $NM_SRC missing (scripts/fetch.sh)"; exit 1; }
-grep -Eq '^#define[[:space:]]+NOMOUNT_BASE_VERSION[[:space:]]+"23"$' "$NM_SRC/nomount.h" || {
-	echo "NoMount: expected protocol 23 for Hybrid-Mount v6.2.6. Run scripts/fetch.sh." >&2
+grep -Eq '^#define[[:space:]]+NOMOUNT_BASE_VERSION[[:space:]]+"24"$' "$NM_SRC/nomount.h" || {
+	echo "NoMount: expected protocol 24 for Hybrid-Mount v6.3.0. Run scripts/fetch.sh." >&2
 	exit 1
 }
 ln -sfn ../../nomount/kernel/src "$C/fs/nomount"

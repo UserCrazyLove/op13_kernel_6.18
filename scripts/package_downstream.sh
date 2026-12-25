@@ -2,9 +2,9 @@
 # Recheck the actual flashable zip before collecting any files for download.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-profile=${1:?expected baseline or exp2}
+profile=${1:?expected baseline or exp3}
 companions=${2:?expected true or false}
-case "$profile" in baseline|exp2) ;; *) exit 2 ;; esac
+case "$profile" in baseline|exp3) ;; *) exit 2 ;; esac
 case "$companions" in true|false) ;; *) exit 2 ;; esac
 cmp configs/sources.lock src/pins.lock
 test -f out/vendor-log/failed.txt && [ ! -s out/vendor-log/failed.txt ] || {
@@ -16,7 +16,7 @@ python3 -I scripts/check_payload.py "$profile"
 boot=out/boot
 ak3=$boot/AnyKernel3-op13.zip
 release=$(<out/gki/include/config/kernel.release)
-[[ $release =~ ^6\.18\.[0-9]+-bushi\.love(-exp2)?$ ]] || exit 1
+[[ $release =~ ^6\.18\.[0-9]+-bushi\.love(-exp3)?$ ]] || exit 1
 # AVB resolves the partition name 'boot' relative to the image directory.
 # Isolate boot-full.img from the sibling boot.img when checking the hash.
 tmp=$(mktemp -d out/verify.XXXXXXXX)
@@ -43,13 +43,20 @@ if [ "$companions" = true ]; then
         cp "$file" "$dest/optional/"
     done
     python3 -I ref_8550/kernel-6.18/k618_stage_crc.py out/gki/Module.symvers "$tmp"
+    if [ "$profile" = exp3 ]; then
+        python3 -I scripts/build_power.py
+        power="out/power/bushi_power-v1.0.0-$release.zip"
+        unzip -tq "$power"
+        mkdir "$dest/combined"
+        cp "$power" "$dest/combined/"
+    fi
 fi
 cp src/pins.lock "$dest/"
 printf 'kernel=%s\nprofile=%s\ncommit=%s\n' "$release" "$profile" "$(git rev-parse HEAD)" > "$dest/build.txt"
 (
     cd "$dest"
     shopt -s nullglob
-    sha256sum *.zip optional/*.zip pins.lock build.txt > SHA256SUMS
+    sha256sum *.zip optional/*.zip combined/*.zip pins.lock build.txt > SHA256SUMS
     sha256sum -c SHA256SUMS
 )
 mkdir -p out/packages

@@ -55,10 +55,10 @@ def check_ramdisk(image, exp1):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=["baseline", "exp2"])
-    exp1 = parser.parse_args().profile == "exp2"
+    parser.add_argument("profile", choices=["baseline", "exp3"])
+    exp1 = parser.parse_args().profile == "exp3"
     release = (ROOT / "out/gki/include/config/kernel.release").read_text().strip()
-    require(release.endswith("-bushi.love-exp2" if exp1 else "-bushi.love"), "wrong build tree")
+    require(release.endswith("-bushi.love-exp3" if exp1 else "-bushi.love"), "wrong build tree")
     with zipfile.ZipFile(BOOT / "AnyKernel3-op13.zip") as z:
         require(z.testzip() is None, "bad zip")
         require(f"Linux {release} " in z.read("anykernel.sh").decode(), "wrong AK3 label")
@@ -73,7 +73,7 @@ def main():
         magic, n = struct.unpack("<8sI", f.read(12))
         f.seek(4096)
         require(magic == b"ANDROID!" and f.read(n) == image, "AK3 and boot-full differ")
-    for token in (f"Linux version {release} ", "23 (786)", "NoMount: Loaded successfully"):
+    for token in (f"Linux version {release} ", "24 (880)", "NoMount: Loaded successfully"):
         require(token.encode() in image, "missing " + token)
     start = image.index(b"IKCFG_ST") + 8
     config = set(zlib.decompress(image[start:], 31).decode().splitlines())
@@ -82,11 +82,13 @@ def main():
     for name in "KSU NOMOUNT RUST_OVERFLOW_CHECKS SCHED_CLASS_EXT BPF_JIT INITRAMFS_COMPRESSION_ZSTD".split():
         require(f"CONFIG_{name}=y" in config, name + " not built in")
     if exp1:
-        for name in ("SCHED_BORE", "ANDROID_BINDER_IPC_RUST", "MEMCOMP", "ZSMALLOC", "CRYPTO_ZSTD"):
+        for name in ("SCHED_BORE", "ANDROID_BINDER_IPC_RUST", "MEMCOMP", "ZSMALLOC", "CRYPTO_ZSTD", "PTSHARE", "PER_VMA_LOCK", "FS_VERITY"):
             require(f"CONFIG_{name}=y" in config, f"missing {name}")
         for name in ("ZRAM", "ZSWAP", "ANDROID_BINDER_IPC"):
             require(f"# CONFIG_{name} is not set" in config, name + " still enabled")
         require('CONFIG_MEMCOMP_DEFAULT_COMPRESSOR="zstd"' in config, "wrong compressor")
+        for token in (b"7.0.6", b"ptshare_auto_vmas", b"memcomp_recomp", b"memcomp/dedup.h"):
+            require(token in image, f"missing EXP3 feature {token!r}")
         require(b"BORE CPU Scheduler modification" in image and b"sched_bore" in image, "missing BORE")
     else:
         for flag in ("ANDROID_BINDER_IPC=y", "ZRAM=m", "ZSMALLOC=m", 'ZRAM_DEF_COMP="lz4"'):

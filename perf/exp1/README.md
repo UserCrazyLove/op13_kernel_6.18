@@ -1,4 +1,33 @@
-# OnePlus 13 performance patches for EXP1 and EXP2
+# OnePlus 13 performance patches for EXP3
+
+The EXP3 profile builds `6.18.70-bushi.love-exp3`. Rebuild all modules.
+Use the release tags to reproduce earlier packages.
+
+## EXP3 source changes
+
+Source revision [JlANBA r2](https://github.com/JlANBA/op13_kernel_6.18/tree/f427e55078b1fdfe9c966f40813a7b728262a9c2).
+The files below use LF and retain the authors' original credits.
+
+- From `perf/patches/`, 0004 and 0008 by walunt236 split the thread table
+  lock, retain EAGAIN filtering and add Binder range allocation caches. The
+  Oryon target and opt-level 3 are scoped to rust_binder_main, kernel and pin_init.
+- 0007 adapts Masahito Suzuki's BORE 7.0.6. This tree accounts for the ACK
+  scheduler Makefile's existing optimization flags. Task fork samples the
+  child lists only under a successful tasklist read trylock because concurrent
+  reparenting still uses list_splice_tail_init.
+- 0009 and 0010 by walunt236 enable batched F2FS reads for eligible files and
+  automatic page table sharing for eligible read-only mappings in privileged
+  Zygote-style processes. Check `/proc/sys/vm/ptshare_auto` and the cumulative
+  `/proc/sys/vm/ptshare_auto_vmas` counter. A zero count means no automatic
+  mapping was recorded.
+- From `patches/memcomp/`, 0020 by walunt236 handles compressed-page faults
+  under the VMA lock. Retain 0016 through 0018 from the EXP2 series.
+- The optional oplus_btuart_ux probe depends on compiler-specific offsets.
+  Omit that module in EXP3. Retain the ordinary Bluetooth and UART drivers.
+- NoMount protocol 24 needs a compatible VFS client, e.g. Hybrid Mount 6.3.0.
+  Keep SLUB_DEBUG, MEM_ALLOC_PROFILING and Rust overflow checks enabled.
+
+## Earlier patches
 
 EXP2 reuses the EXP1 patch series with Android 17 ACK 6.18.70. The build
 entry point sets OP13_EXP1=1 to select these shared patches and configuration.
@@ -23,8 +52,8 @@ drivers and both optional modules against the same kernel.
   provides the Rust Binder EAGAIN warning change. Haptics retains debug-level
   output. EXP1 rate-limits the smcinvoke "invalid scenario" message.
   EXP2 logs it at debug level, following palazik dev.
-- [BORE 6.6.1](https://github.com/CachyOS/kernel-patches/blob/54512f714f1a14813933fa7d3974fa47d09783ca/6.18/sched/0001-bore.patch)
-  by Masahito Suzuki, packaged by Piotr Gorski, is adapted to ACK entity lag,
+- EXP1 and EXP2 used [BORE 6.6.1](https://github.com/CachyOS/kernel-patches/blob/54512f714f1a14813933fa7d3974fa47d09783ca/6.18/sched/0001-bore.patch)
+  by Masahito Suzuki, packaged by Piotr Gorski, adapted to ACK entity lag,
   preemption, exported base slice, and Android futex hooks. Sampling child lists
   uses a nonblocking tasklist read lock to exclude concurrent reparenting.
   BORE affects fair scheduling. WALT, sched_ext and OnePlus HMBird II are

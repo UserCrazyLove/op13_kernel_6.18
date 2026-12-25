@@ -27,6 +27,6 @@ install_hmbird_guard() (
         cmp -s "$AKHOME/$name" "$tmp" &&
         chown 0:0 "$tmp" && chmod 0700 "$tmp" &&
         ln -T "$tmp" "$dst" || return 1
-    ui_print "Installed EXP2 HMBird guard: $dst"
+    ui_print "Installed EXP3 HMBird guard: $dst"
 )
 install_hmbird_guard || ui_print "Could not install HMBird guard. Check KernelSU service.d."

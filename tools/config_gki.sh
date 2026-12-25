@@ -11,8 +11,8 @@ $M gki_defconfig > "$O/../gki-config.log" 2>&1
 # setlocalversion appends nothing)
 KNAME=-bushi.love
 if [ "${OP13_EXP1:-0}" = 1 ]; then
-	[ "${OP13_MEMCOMP:-0}" = 1 ] || { echo "exp2 requires OP13_MEMCOMP=1"; exit 1; }
-	KNAME+=-exp2
+	[ "${OP13_MEMCOMP:-0}" = 1 ] || { echo "exp3 requires OP13_MEMCOMP=1"; exit 1; }
+	KNAME+=-exp3
 fi
 GKI_MODS="MTD MTD_BLKDEVS MTD_BLOCK MTD_OOPS MTD_BLOCK2MTD MTD_OF_PARTS QCOM_PMIC_GLINK
 	  UCSI_PMIC_GLINK USB_EHSET_TEST_FIXTURE IR_SPI IIO_BUFFER_CB

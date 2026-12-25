@@ -119,6 +119,8 @@ DROP="governor_msm_adreno_tz governor_gpubw_mon"
 # changed: sheaves, barn) and hooks kmalloc_slab when it loads (kmalloc_debug=1): slab corruption.
 # Nothing depends on it (walunt236/op13_kernel_6.18, 53d169b)
 DROP="$DROP oplus_bsp_memleak_detect"
+# The optional UART UX probe assumes a fixed register at a compiler-dependent offset.
+[ "${OP13_EXP1:-0}" != 1 ] || DROP="$DROP oplus_btuart_ux"
 # and the modules the OnePlus 13 never loads (device/op13/mods-drop.txt, env.sh's mods_drop)
 n=0; sz=0
 for d in $(mods_drop); do
